@@ -11,6 +11,7 @@ from monopoly.constants import Columns, SharedPatterns
 from monopoly.pdf import PdfPage
 from monopoly.statements.date_resolver import DateResolver
 from monopoly.statements.number_extractor import NumberExtractor
+from monopoly.statements.rewards import RewardsEntry
 from monopoly.statements.transaction import (
     RawTransaction,
     Transaction,
@@ -272,6 +273,54 @@ class BaseStatement:
         """
         extractor = NumberExtractor(self.pages)
         return extractor.get_all_numbers()
+
+    def get_rewards(self) -> list[RewardsEntry]:
+        """
+        Extract rewards summary entries from the statement.
+
+        For each RewardsConfig defined on the statement config, scan all pages
+        for a matching section header, then extract the data row that follows.
+        """
+        results: list[RewardsEntry] = []
+
+        for rewards_config in self.config.rewards_configs:
+            for page in self.pages:
+                in_section = False
+                for line in page.lines:
+                    if rewards_config.section_pattern.search(line):
+                        in_section = True
+                        continue
+
+                    if not in_section:
+                        continue
+
+                    match = rewards_config.data_pattern.search(line)
+                    if not match:
+                        continue
+
+                    groups = match.groupdict()
+
+                    def _num(key: str, default: str = "0") -> float:
+                        raw = groups.get(key, default) or default
+                        return float(raw.replace(",", ""))
+
+                    results.append(
+                        RewardsEntry(
+                            reward_type=rewards_config.reward_type,
+                            opening_balance=_num("opening_balance"),
+                            earned=_num("earned"),
+                            bonus_earned=_num("bonus_earned"),
+                            adjusted=_num("adjusted"),
+                            used=_num("used"),
+                            expired=_num("expired"),
+                            closing_balance=_num("closing_balance"),
+                            expiring=_num("expiring") if "expiring" in groups else None,
+                            expiry_date=groups.get("expiry_date"),
+                        )
+                    )
+                    in_section = False  # one entry per section
+
+        return results
 
 
 class SafetyCheckError(Exception):

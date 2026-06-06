@@ -1,10 +1,39 @@
 import re
 
 from monopoly.banks.base import BankBase
-from monopoly.config import DateOrder, PdfConfig, StatementConfig
+from monopoly.config import DateOrder, PdfConfig, RewardsConfig, StatementConfig
 from monopoly.constants import EntryType, SharedPatterns
 from monopoly.constants.date import ISO8601
 from monopoly.identifiers import MetadataIdentifier, TextIdentifier
+
+_NUM = r"[\d,]+"
+
+_THANKYOU_POINTS_REWARDS = RewardsConfig(
+    section_pattern=re.compile(r"YOUR CITI THANKYOU POINTS BALANCE SUMMARY"),
+    data_pattern=re.compile(
+        rf"(?P<opening_balance>{_NUM})\s+"
+        rf"(?P<earned>{_NUM})\s+"
+        rf"(?P<bonus_earned>{_NUM})\s+"
+        rf"(?P<adjusted>{_NUM})\s+"
+        rf"(?P<used>{_NUM})\s+"
+        rf"(?P<expired>{_NUM})\s+"
+        rf"(?P<closing_balance>{_NUM})"
+    ),
+    reward_type="Points",
+)
+
+_CITI_MILES_REWARDS = RewardsConfig(
+    section_pattern=re.compile(r"YOUR CITI MILES SUMMARY"),
+    data_pattern=re.compile(
+        rf"(?P<opening_balance>{_NUM})\s+"
+        rf"(?P<earned>{_NUM})\s+"
+        rf"(?P<bonus_earned>{_NUM})\s+"
+        rf"(?P<adjusted>{_NUM})\s+"
+        rf"(?P<used>{_NUM})\s+"
+        rf"(?P<closing_balance>{_NUM})"
+    ),
+    reward_type="Citi Miles",
+)
 
 
 class Citibank(BankBase):
@@ -22,6 +51,7 @@ class Citibank(BankBase):
             rf"(?P<transaction_date>{ISO8601.DD_MMM})\s+" + SharedPatterns.DESCRIPTION + SharedPatterns.AMOUNT_EXTENDED
         ),
         filename_fallback_pattern=re.compile(r"_([A-Za-z]{3})(\d{4})"),
+        rewards_configs=[_THANKYOU_POINTS_REWARDS, _CITI_MILES_REWARDS],
     )
 
     credit_us = StatementConfig(

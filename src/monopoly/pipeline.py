@@ -10,7 +10,7 @@ from monopoly.constants.date import DateFormats
 from monopoly.generic import GenericBank, GenericStatementHandler
 from monopoly.handler import StatementHandler
 from monopoly.pdf import PdfParser
-from monopoly.statements import BaseStatement, Transaction
+from monopoly.statements import BaseStatement, RewardsEntry, Transaction
 from monopoly.write import generate_name
 
 logger = logging.getLogger(__name__)
@@ -118,6 +118,11 @@ class Pipeline:
             tx.date = convert_date(tx)
 
         return transactions
+
+    @staticmethod
+    def get_rewards(statement: BaseStatement) -> list[RewardsEntry]:
+        """Extract rewards summary entries from the statement."""
+        return statement.get_rewards()
 
     @staticmethod
     def load(

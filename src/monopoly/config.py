@@ -8,6 +8,26 @@ from monopoly.identifiers import IdentifierGroup
 
 
 @dataclass
+class RewardsConfig:
+    """
+    Configuration for extracting a rewards summary section from a statement.
+
+    - `section_pattern`: matches the header line that identifies the start of
+      the rewards section (e.g. "YOUR CITI THANKYOU POINTS BALANCE SUMMARY").
+    - `data_pattern`: matches the data row that follows, with named capture
+      groups: `opening_balance`, `earned`, `bonus_earned` (optional),
+      `adjusted` (optional), `used`, `expired` (optional), `closing_balance`.
+      UOB additionally supports `expiring` and `expiry_date` groups.
+    - `reward_type`: human-readable label stored on each `RewardsEntry`
+      (e.g. "Points", "Citi Miles", "Cash Rebate").
+    """
+
+    section_pattern: Pattern[str]
+    data_pattern: Pattern[str]
+    reward_type: str
+
+
+@dataclass
 class DateOrder:
     """
     Store for date order argument to date parser.
@@ -87,6 +107,7 @@ class StatementConfig:
     safety_check: bool = True
     transaction_auto_polarity: bool = True
     filename_fallback_pattern: Pattern[str] | None = None
+    rewards_configs: list["RewardsConfig"] = field(default_factory=list)
 
 
 @dataclass

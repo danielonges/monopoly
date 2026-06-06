@@ -1,10 +1,26 @@
 import re
 
 from monopoly.banks.base import BankBase
-from monopoly.config import MultilineConfig, StatementConfig
+from monopoly.config import MultilineConfig, RewardsConfig, StatementConfig
 from monopoly.constants import EntryType, SharedPatterns
 from monopoly.constants.date import ISO8601
 from monopoly.identifiers import MetadataIdentifier, TextIdentifier
+
+_CASH_REBATE_REWARDS = RewardsConfig(
+    section_pattern=re.compile(r"Rewards Summary"),
+    data_pattern=re.compile(
+        r"Cash Rebate\*?\s+"
+        r"\d{4}-\d{4}-\d{4}-\d{4}\s+"
+        r"(?P<opening_balance>[\d.]+)\s+"
+        r"(?P<earned>[\d.]+)\s+"
+        r"(?P<used>[\d.]+)\s+"
+        r"(?P<adjusted>[\d.]+)\s+"
+        r"(?P<closing_balance>[\d.]+)\s+"
+        r"(?P<expiring>[\d.]+)\s+"
+        r"(?P<expiry_date>\S+)"
+    ),
+    reward_type="Cash Rebate",
+)
 
 
 class Uob(BankBase):
@@ -23,6 +39,7 @@ class Uob(BankBase):
         ),
         multiline_config=MultilineConfig(multiline_descriptions=True),
         transaction_date_format="%d %b",
+        rewards_configs=[_CASH_REBATE_REWARDS],
     )
 
     debit = StatementConfig(
