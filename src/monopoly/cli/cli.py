@@ -56,6 +56,16 @@ def process_statement(file: Path, config: RunConfig) -> Result | None:
             config.output_directory,
             preserve_filename=config.preserve_filename,
         )
+
+        if config.extract_rewards:
+            rewards = pipeline.get_rewards(statement)
+            pipeline.load_rewards(
+                rewards,
+                statement,
+                config.output_directory,
+                preserve_filename=config.preserve_filename,
+            )
+
         return Result(file.name, output_file.name)
 
     # ruff: noqa: BLE001
@@ -173,6 +183,12 @@ def get_statement_paths(files: Iterable[Path]) -> set[Path]:
     "--verbose",
     is_flag=True,
     help=("Increases logging verbosity."),
+)
+@click.option(
+    "--rewards",
+    "extract_rewards",
+    is_flag=True,
+    help="Extract rewards summary to a separate CSV file.",
 )
 @click.option(
     "--ocr",

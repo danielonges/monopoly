@@ -13,6 +13,7 @@ class RunConfig:
     use_ocr: bool = False
     verbose: bool = False
     preserve_filename: bool = False
+    extract_rewards: bool = False
 
 
 @dataclass

@@ -125,6 +125,70 @@ class Pipeline:
         return statement.get_rewards()
 
     @staticmethod
+    def load_rewards(
+        rewards: list[RewardsEntry],
+        statement: BaseStatement,
+        output_directory: Path | str,
+        *,
+        preserve_filename: bool,
+    ) -> Path | None:
+        """Write rewards summary entries to a CSV file alongside the transactions CSV.
+
+        Returns the output path, or None if there were no rewards to write.
+        """
+        if not rewards:
+            return None
+
+        output_directory = Path(output_directory)
+
+        if preserve_filename and statement.file_path:
+            filename = f"{Path(statement.file_path).stem}_rewards.csv"
+        else:
+            base = generate_name(
+                statement=statement,
+                format_type="file",
+                bank_name=statement.bank_name,
+                statement_type=statement.statement_type,
+                statement_date=statement.statement_date,
+            )
+            filename = Path(base).stem + "_rewards.csv"
+
+        output_path = output_directory / filename
+        logger.debug("Writing rewards CSV to file path: %s", output_path)
+
+        columns = [
+            "reward_type",
+            "opening_balance",
+            "earned",
+            "bonus_earned",
+            "adjusted",
+            "used",
+            "expired",
+            "closing_balance",
+            "expiring",
+            "expiry_date",
+        ]
+
+        with open(output_path, mode="w", encoding="utf8") as file:
+            writer = csv.writer(file)
+            writer.writerow(columns)
+            for entry in rewards:
+                writer.writerow([
+                    entry.reward_type,
+                    entry.opening_balance,
+                    entry.earned,
+                    entry.bonus_earned,
+                    entry.adjusted,
+                    entry.used,
+                    entry.expired,
+                    entry.closing_balance,
+                    entry.expiring,
+                    entry.expiry_date,
+                ])
+
+        return output_path
+
+    @staticmethod
     def load(
         transactions: list[Transaction],
         statement: BaseStatement,
